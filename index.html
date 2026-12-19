@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ugo Dome MapTap leaderboard</title>
+<meta name="description" content="A daily leaderboard for a friend group's MapTap geography game scores. It shows today's standings, an all-time table of average score, daily wins and best game, and a history of recent days. Deep ocean-blue map styling with gold, silver and bronze podium places, like a sports league table.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#07131f);--card:light-dark(#fff,#0e2032);--ink:light-dark(#0c2236,#e8f1f8);--mute:light-dark(#5a6f82,#8fa6ba);--sea:#0b4f7c;--sea2:#0f6aa3;--gold:#f5b700;--silver:#a9b6c2;--bronze:#c9793a;--line:light-dark(#dfe7ee,#1c3248)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Outfit,system-ui,sans-serif;line-height:1.05;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sea);color:#fff;position:relative;overflow:hidden;padding:28px 0 34px}
+header svg.grid{position:absolute;inset:0;width:100%;height:100%;opacity:.16}
+header .wrap{position:relative}
+header h1{font-size:clamp(32px,6vw,50px);font-weight:800}
+header p{margin:6px 0 0;color:#cfe4f3}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:24px;align-items:end}
+.pod{background:rgba(255,255,255,.1);border-radius:14px;padding:14px;text-align:center}
+.pod .pin{width:40px;height:40px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);margin:0 auto 10px;display:grid;place-items:center;font:800 16px Outfit}
+.pod .pin span{transform:rotate(45deg);color:#10223a}
+.pod .nm{font:700 18px Outfit;overflow-wrap:anywhere}
+.pod .big{font-size:clamp(30px,5vw,44px);font-weight:800}
+.pod.p1{padding-block:24px}
+.empty{color:#cfe4f3;margin-top:20px}
+</style>
+<header>
+<svg class="grid" aria-hidden="true"><defs><pattern id="g" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#fff" stroke-width="1"/></pattern></defs><rect width="100%" height="100%" fill="url(#g)"/><path d="M-20 160 C 200 60, 420 240, 700 120 S 1200 40, 1600 140" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="6 8"/></svg>
+<div class="wrap">
+<h1 id="headline">MapTap leaderboard</h1>
+<p id="sub">The Ugo Dome · updates itself from the group chat</p>
+<div id="podium" class="podium"></div>
+<div id="todayEmpty" class="empty" hidden>No scores yet today.</div>
+</div>
+</header>
+
+<style>
+section{padding:28px 0}
+h2{font-size:clamp(24px,3.6vw,32px);font-weight:700;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px 0}
+table{width:100%;border-collapse:collapse}
+th,td{padding:11px 14px;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.rk{font:800 18px Outfit;width:3em}
+.bar{height:8px;border-radius:4px;background:var(--line);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sea2)}
+.today td{font-weight:600}
+.note{color:var(--mute);font-size:14px;margin-top:10px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.day{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.day b{font-family:Outfit;font-size:18px}
+.day ol{margin:8px 0 0;padding-left:1.3em}
+.day li{display:flex;justify-content:space-between;gap:8px}
+.day li span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+</style>
+<section class="wrap">
+<h2>All-time</h2>
+<div class="card scroll"><table>
+<thead><tr><th>#</th><th>Player</th><th class="n">Avg</th><th class="n">Wins</th><th class="n">Best</th><th class="n">Games</th></tr></thead>
+<tbody id="alltime"></tbody></table></div>
+<p class="note">Ranked by average final score, with at least 5 games to qualify. A win is the top score of the day. Scores are pulled automatically from MapTap posts in the chat.</p>
+</section>
+
+<section class="wrap">
+<h2>Recent days</h2>
+<div id="days" class="days"></div>
+<p id="status" class="note">Loading scores…</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const medal=['var(--gold)','var(--silver)','var(--bronze)'];
+const fmtDate=d=>{const[y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})};
+const localToday=()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')};
+
+function render(rows){
+  const byDate={};
+  rows.forEach(r=>{if(typeof r.score!=='number'||!r.date||!r.player)return;(byDate[r.date]??=[]).push(r)});
+  const dates=Object.keys(byDate).sort().reverse();
+  Object.values(byDate).forEach(a=>a.sort((x,y)=>y.score-x.score));
+  if(!rows.length)$('status').textContent='No scores yet.';
+
+  // podium: latest day
+  const latest=dates[0];
+  $('todayEmpty').hidden=!!latest;
+  if(latest){
+    const isToday=latest===localToday();
+    $('headline').textContent=(isToday?'Today\u2019s':fmtDate(latest)+'\u2019s')+' champ: '+byDate[latest][0].player;
+    $('sub').textContent='The Ugo Dome · MapTap '+fmtDate(latest)+' · updates itself from the group chat';
+    const top=byDate[latest].slice(0,3);
+    const order=top.length===3?[1,0,2]:top.map((_,i)=>i);
+    $('podium').innerHTML=order.map(i=>{const r=top[i];return `<div class="pod p${i+1}"><div class="pin" style="background:${medal[i]}"><span>${i+1}</span></div><div class="nm">${esc(r.player)}</div><div class="big">${esc(r.score)}</div></div>`}).join('');
+  } else $('podium').innerHTML='';
+
+  // all-time
+  const p={};
+  dates.forEach(d=>byDate[d].forEach((r,i)=>{const s=p[r.player]??={name:r.player,sum:0,n:0,wins:0,best:0};s.sum+=r.score;s.n++;s.best=Math.max(s.best,r.score);if(i===0||r.score===byDate[d][0].score)s.wins++}));
+  const list=Object.values(p).map(s=>({...s,avg:s.sum/s.n})).sort((a,b)=>b.avg-a.avg||b.wins-a.wins);
+  const MIN=5,ranked=list.filter(s=>s.n>=MIN),rest=list.filter(s=>s.n<MIN).sort((a,b)=>b.n-a.n||b.avg-a.avg);
+  $('alltime').innerHTML=[...ranked,...rest].map((s,i)=>`<tr style="${s.n<MIN?'opacity:.55':''}"><td class="rk" style="color:${s.n<MIN?'var(--mute)':medal[i]||'var(--mute)'}">${s.n<MIN?'–':i+1}</td><td>${esc(s.name)}<div class="bar"><i style="width:${(s.avg/10).toFixed(1)}%"></i></div></td><td class="n">${s.avg.toFixed(1)}</td><td class="n">${s.wins}</td><td class="n">${s.best}</td><td class="n">${s.n}</td></tr>`).join('');
+
+  // recent days
+  $('days').innerHTML=dates.slice(0,14).map(d=>`<div class="day"><b>${esc(fmtDate(d))}</b><ol>${byDate[d].map(r=>`<li><span>${esc(r.player)}</span><span>${esc(r.score)}</span></li>`).join('')}</ol></div>`).join('');
+}
+
+async function load(){
+  try{
+    const r=await fetch('scores.json?t='+Date.now(),{cache:'no-store'});
+    const j=await r.json();
+    render(j.scores||[]);
+    if(j.updated)$('status').textContent='Last updated '+new Date(j.updated).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  }catch(e){$('status').textContent='Couldn\u2019t load scores.'}
+}
+load();setInterval(load,5*60*1000);
+}
+</script>
+</body>
+</html>

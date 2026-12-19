@@ -68,9 +68,9 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 <section class="wrap">
 <h2>All-time</h2>
 <div class="card scroll"><table>
-<thead><tr><th>#</th><th>Player</th><th class="n">Wins</th><th class="n">Avg</th><th class="n">Best</th><th class="n">Games</th></tr></thead>
+<thead><tr><th>#</th><th>Player</th><th class="n">Wins</th><th class="n">Win %</th><th class="n">Avg</th><th class="n">Best</th><th class="n">Games</th></tr></thead>
 <tbody id="alltime"></tbody></table></div>
-<p class="note">Ranked by daily wins (the top score of the day; ties count for everyone tied), then by average score. Scores are pulled automatically from MapTap posts in the chat.</p>
+<p class="note">Ranked by daily wins (the top score of the day; ties count for everyone tied), then by average score. Win % is wins divided by games played. Scores are pulled automatically from MapTap posts in the chat.</p>
 </section>
 
 <section class="wrap">
@@ -111,7 +111,7 @@ function render(rows){
   dates.forEach(d=>byDate[d].forEach((r,i)=>{const s=p[r.player]??={name:r.player,sum:0,n:0,wins:0,best:0};s.sum+=r.score;s.n++;s.best=Math.max(s.best,r.score);if(i===0||r.score===byDate[d][0].score)s.wins++}));
   const list=Object.values(p).map(s=>({...s,avg:s.sum/s.n})).sort((a,b)=>b.wins-a.wins||b.avg-a.avg);
   const maxW=Math.max(1,...list.map(s=>s.wins));
-  $('alltime').innerHTML=list.map((s,i)=>`<tr><td class="rk" style="color:${medal[i]||'var(--mute)'}">${i+1}</td><td>${esc(s.name)}<div class="bar"><i style="width:${(s.wins/maxW*100).toFixed(1)}%"></i></div></td><td class="n">${s.wins}</td><td class="n">${s.avg.toFixed(1)}</td><td class="n">${s.best}</td><td class="n">${s.n}</td></tr>`).join('');
+  $('alltime').innerHTML=list.map((s,i)=>`<tr><td class="rk" style="color:${medal[i]||'var(--mute)'}">${i+1}</td><td>${esc(s.name)}<div class="bar"><i style="width:${(s.wins/maxW*100).toFixed(1)}%"></i></div></td><td class="n">${s.wins}</td><td class="n">${Math.round(s.wins/s.n*100)}%</td><td class="n">${s.avg.toFixed(1)}</td><td class="n">${s.best}</td><td class="n">${s.n}</td></tr>`).join('');
 
   // recent days
   $('days').innerHTML=dates.slice(0,14).map(d=>`<div class="day"><b>${esc(fmtDate(d))}</b><ol>${byDate[d].map(r=>`<li><span>${esc(r.player)}</span><span>${esc(r.score)}</span></li>`).join('')}</ol></div>`).join('');
